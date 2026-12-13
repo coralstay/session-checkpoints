@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SessionCheckpointExtract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "state",
+    "done_items",
+    "todo_items",
+    "next_prompt"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Concise summary title of the checkpoint"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "done"
+      ],
+      "description": "Current checkpoint lifecycle state"
+    },
+    "done_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Completed items verified so far"
+    },
+    "todo_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered remaining tasks to execute next"
+    },
+    "next_prompt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Single copy-paste prompt to resume work in the next session"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Important boundaries, caveats, or unverified assumptions (never secrets)"
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Optional flat key-value string metadata"
+    }
+  }
+}
