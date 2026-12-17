@@ -293,10 +293,23 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ck",
         description=(
-            "세션 체크포인트 도구 — 사람은 딱 3개만 기억하세요:\n"
+            "ck — 전 저장소 에이전트 세션 체크포인트 조회·재개·저장 도구\n"
             "  1) ck ls           보기 (저장소 안이면 내 상태, 밖이거나 -a면 전체 저장소)\n"
             "  2) ck go           작업 시작/이어하기 (담당 agy/claude 바로 실행)\n"
-            '  3) ck save         저장 (무인자: 자동 요약 | "메모": 무토큰 즉시 저장)'
+            '  3) ck save         저장 (무인자: 자동 요약 | "메모": 무토큰 즉시 저장)\n\n'
+            "Examples:\n"
+            "  ck ls --json\n"
+            "  ck query --format ndjson | jq -r '.path'"
+        ),
+        epilog=(
+            "Common Subcommand Flags: --format text|json|ndjson, --json, --dry-run\n\n"
+            "Exit Codes:\n"
+            "  0    정상 완료\n"
+            "  1    조회 대상 없음 · 검증 실패 · 실행 오류\n"
+            "  2    알 수 없는 옵션 또는 인자 오류\n"
+            "  141  하류 파이프 조기 종료(SIGPIPE)\n\n"
+            "Environment:\n"
+            "  NO_COLOR   비어 있지 않은 값 설정 시 ANSI 제어문자 출력 금지"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
