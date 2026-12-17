@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,7 @@ from ckpt_core.io_bounds import (
     BufferLimitExceededError,
     run_bounded_subprocess,
 )
-from ckpt_core.schema import GitSnapshot, utc_now_iso
+from ckpt_core.schema import GitSnapshot
 
 GIT_TIMEOUT_SECONDS = 5
 
@@ -84,6 +85,18 @@ def _run_git_readonly(target_dir: Path, git_args: tuple[str, ...]) -> tuple[int,
     return completed.returncode, completed.stdout
 
 
+def _resolve_head_commit_iso(directory: Path) -> str:
+    """Return deterministic UTC ISO-8601 timestamp from HEAD committer time, or epoch for unborn repos."""
+    time_code, time_out = _run_git_readonly(
+        directory, ("-c", "log.mailmap=false", "show", "-s", "--format=%ct", "HEAD")
+    )
+    if time_code == 0 and time_out.strip().isdigit():
+        return datetime.fromtimestamp(int(time_out.strip()), tz=timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        )
+    return "1970-01-01T00:00:00Z"
+
+
 def capture_git_snapshot(target_path: str) -> GitSnapshot | None:
     """Capture current branch, HEAD commit hash, and dirty count for a Git directory."""
     if not target_path:
@@ -106,7 +119,7 @@ def capture_git_snapshot(target_path: str) -> GitSnapshot | None:
         branch=branch_name,
         head_sha=head_sha,
         dirty_count=dirty_count,
-        captured_at=utc_now_iso(),
+        captured_at=_resolve_head_commit_iso(directory),
     )
 
 

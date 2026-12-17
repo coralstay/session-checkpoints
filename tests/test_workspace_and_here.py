@@ -289,6 +289,50 @@ class TestWorkspaceDetectionAndMatrix(unittest.TestCase):
             )
             self.assertEqual(validate_run.returncode, 0, validate_run.stderr)
 
+    def test_determinism_ndjson_command_and_text_format_parity(self) -> None:
+        """Verify deterministic live_git.captured_at, NDJSON command key, ls NDJSON, and --format text."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            base_dir = Path(temp_dir)
+            workspace_dir, checkpoints_root, _tsv = _create_fake_workspace(base_dir)
+            doctree_dir = workspace_dir / "freeride" / "doctree"
+            save_run = self._run_in_cwd(
+                doctree_dir, workspace_dir, checkpoints_root,
+                "save", "--title", "determinism check", "--next-prompt", "next",
+            )
+            self.assertEqual(save_run.returncode, 0, save_run.stderr)
+
+            first_ls = self._run_in_cwd(doctree_dir, workspace_dir, checkpoints_root, "ls", "--json")
+            second_ls = self._run_in_cwd(doctree_dir, workspace_dir, checkpoints_root, "ls", "--json")
+            self.assertEqual(first_ls.returncode, 0, first_ls.stderr)
+            self.assertEqual(first_ls.stdout, second_ls.stdout)
+
+            ls_ndjson = self._run_in_cwd(
+                doctree_dir, workspace_dir, checkpoints_root, "ls", "--format", "ndjson"
+            )
+            self.assertEqual(ls_ndjson.returncode, 0, ls_ndjson.stderr)
+            ls_lines = [line for line in ls_ndjson.stdout.splitlines() if line.strip()]
+            self.assertEqual(len(ls_lines), 1)
+            ls_record = json.loads(ls_lines[0])
+            self.assertEqual(
+                (ls_record["schema_version"], ls_record["tool"], ls_record["command"], ls_record["verdict"]),
+                (1, "ck", "ls", "PASS"),
+            )
+
+            for subcommand in ("query", "list"):
+                ndjson_run = self._run_in_cwd(
+                    workspace_dir, workspace_dir, checkpoints_root, subcommand, "--format", "ndjson"
+                )
+                self.assertEqual(ndjson_run.returncode, 0, ndjson_run.stderr)
+                records = [json.loads(line) for line in ndjson_run.stdout.splitlines() if line.strip()]
+                self.assertEqual(len(records), 1)
+                self.assertEqual(records[0]["command"], subcommand)
+
+            for subcommand in ("ls", "workspace", "query", "list"):
+                text_run = self._run_in_cwd(
+                    workspace_dir, workspace_dir, checkpoints_root, subcommand, "--format", "text"
+                )
+                self.assertEqual(text_run.returncode, 0, f"{subcommand} --format text failed: {text_run.stderr}")
+
 
 if __name__ == "__main__":
     sys.exit(unittest.main())

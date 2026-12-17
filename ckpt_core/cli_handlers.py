@@ -102,11 +102,12 @@ def _ck_envelope(
     }
 
 
-def _checkpoint_pipe_item(document: CheckpointDocument) -> dict[str, Any]:
+def _checkpoint_pipe_item(document: CheckpointDocument, *, command: str = "query") -> dict[str, Any]:
     data = document.to_api_dict()
     return {
         "schema_version": 1,
         "tool": "ck",
+        "command": command,
         "verdict": "PASS",
         "path": document.target_path or document.source_path,
         **data,
@@ -117,13 +118,15 @@ def _emit_documents(
     documents: list[CheckpointDocument],
     output_format: str,
     issue_count: int,
+    *,
+    command: str = "query",
 ) -> int:
-    """Emit filtered checkpoint documents in table, json, or ndjson format."""
+    """Emit filtered checkpoint documents in table, text, json, or ndjson format."""
     if output_format == "json":
         checkpoint_dicts = [document.to_api_dict() for document in documents]
-        pipe_items = [_checkpoint_pipe_item(document) for document in documents]
+        pipe_items = [_checkpoint_pipe_item(document, command=command) for document in documents]
         payload = _ck_envelope(
-            command="query",
+            command=command,
             verdict="WARN" if issue_count else "PASS",
             summary={"count": len(documents), "issues": issue_count},
             items=pipe_items,
@@ -137,7 +140,10 @@ def _emit_documents(
         return 0
     if output_format == "ndjson":
         for document in documents:
-            print(json.dumps(_checkpoint_pipe_item(document), ensure_ascii=False))
+            print(
+                json.dumps(_checkpoint_pipe_item(document, command=command), ensure_ascii=False),
+                flush=True,
+            )
         return 0
     if not documents:
         print("표시할 체크포인트가 없습니다.")
@@ -165,7 +171,8 @@ def handle_list_or_query(args: argparse.Namespace, repository: CheckpointReposit
         meta_filters=parse_meta_pairs(args.meta),
     )
     filtered = filter_checkpoints(documents, criteria)
-    return _emit_documents(filtered, args.output_format, len(issues))
+    command_name = getattr(args, "command", None) or "query"
+    return _emit_documents(filtered, args.output_format, len(issues), command=command_name)
 
 
 def _print_show_task_groups(document: CheckpointDocument) -> None:
@@ -189,7 +196,7 @@ def handle_show(
     repo_slug, agent = resolve_slug_and_agent(args.repo_slug, args.agent, context)
     document = repository.load_one(repo_slug, agent)
     if args.output_format == "json":
-        item = _checkpoint_pipe_item(document)
+        item = _checkpoint_pipe_item(document, command="show")
         payload = _ck_envelope(
             command="show",
             verdict="PASS",

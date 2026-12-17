@@ -71,9 +71,9 @@ def handle_simple_ls(
     detected = detect_current_repo(context)
     show_all = getattr(args, "show_all", False) or getattr(args, "only_dirty", False)
     if detected is not None and not show_all:
-        here_args = argparse.Namespace(
-            output_format="json" if getattr(args, "output_format", "table") == "json" else "text"
-        )
+        requested_format = getattr(args, "output_format", "table")
+        here_format = requested_format if requested_format in ("json", "ndjson") else "text"
+        here_args = argparse.Namespace(output_format=here_format, command="ls")
         return handle_here(here_args, repository, context)
     workspace_args = argparse.Namespace(
         agent=getattr(args, "agent", ""),

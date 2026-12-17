@@ -211,6 +211,48 @@ def _print_here_text(
             print(f"  - {reason}", file=sys.stderr)
 
 
+def _emit_here_pipe_output(
+    command_name: str,
+    output_format: str,
+    detected: WorkspaceRepo,
+    document: CheckpointDocument | None,
+    live_git: Any,
+    drift_report: Any,
+) -> int:
+    """Emit structured JSON envelope or NDJSON record for `ck here` / `ck ls` inside a repo."""
+    repo_item = {
+        "path": str(detected.absolute_path),
+        "relative_path": detected.relative_path,
+        "absolute_path": str(detected.absolute_path),
+        "slug": detected.slug,
+        "owner": None if detected.owner == NULL_OWNER else detected.owner,
+        "live_git": live_git.to_dict() if live_git else None,
+        "checkpoint": document.to_api_dict() if document else None,
+        "git_drift": drift_report.to_dict() if drift_report else None,
+    }
+    if output_format == "ndjson":
+        record = {
+            "schema_version": 1,
+            "tool": "ck",
+            "command": command_name,
+            "verdict": "PASS",
+            **repo_item,
+        }
+        print(json.dumps(record, ensure_ascii=False), flush=True)
+        return 0
+    payload: dict[str, Any] = {
+        "schema_version": 1,
+        "tool": "ck",
+        "command": command_name,
+        "verdict": "PASS",
+        "summary": {"slug": detected.slug, "has_checkpoint": document is not None},
+        "items": [repo_item],
+        **repo_item,
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
 def handle_here(
     args: argparse.Namespace,
     repository: CheckpointRepository,
@@ -227,28 +269,11 @@ def handle_here(
     document = _find_checkpoint_for_repo(repository, detected)
     live_git = capture_git_snapshot(str(detected.absolute_path))
     drift_report = repository.check_git_drift(document) if document else None
-    if args.output_format == "json":
-        repo_item = {
-            "path": str(detected.absolute_path),
-            "relative_path": detected.relative_path,
-            "absolute_path": str(detected.absolute_path),
-            "slug": detected.slug,
-            "owner": None if detected.owner == NULL_OWNER else detected.owner,
-            "live_git": live_git.to_dict() if live_git else None,
-            "checkpoint": document.to_api_dict() if document else None,
-            "git_drift": drift_report.to_dict() if drift_report else None,
-        }
-        payload: dict[str, Any] = {
-            "schema_version": 1,
-            "tool": "ck",
-            "command": "here",
-            "verdict": "PASS",
-            "summary": {"slug": detected.slug, "has_checkpoint": document is not None},
-            "items": [repo_item],
-            **repo_item,
-        }
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-        return 0
+    if args.output_format in ("json", "ndjson"):
+        command_name = getattr(args, "command", None) or "here"
+        return _emit_here_pipe_output(
+            command_name, args.output_format, detected, document, live_git, drift_report
+        )
     live_git_text = (
         f"branch={live_git.branch}, head={live_git.head_sha}, dirty={live_git.dirty_count}"
         if live_git
@@ -339,7 +364,7 @@ def handle_workspace(
                 "path": str(row.repo.absolute_path),
                 **row.to_dict(),
             }
-            print(json.dumps(record, ensure_ascii=False))
+            print(json.dumps(record, ensure_ascii=False), flush=True)
         return 0
     _print_workspace_table(filtered)
     return 0

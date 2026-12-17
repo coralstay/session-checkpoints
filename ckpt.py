@@ -103,7 +103,7 @@ def _register_core_three_subparsers(
     ls_parser.add_argument("--dirty", action="store_true", dest="only_dirty")
     ls_parser.add_argument("--agent", choices=(*ALLOWED_AGENTS, "null"), default="")
     ls_parser.add_argument("--no-git", action="store_true")
-    _add_format_flags(ls_parser, choices=("table", "json", "ndjson"), default="table")
+    _add_format_flags(ls_parser, choices=("table", "text", "json", "ndjson"), default="table")
 
     go_parser = subparsers.add_parser("go", help="[기본2] 현재 저장소 체크포인트 이어서 agy/claude 실행")
     go_parser.add_argument("repo_slug", nargs="?", default="")
@@ -147,7 +147,7 @@ def _register_query_subparsers(
 ) -> None:
     """Register programmable read/query/inspect subcommands for scripts and agents."""
     here_parser = subparsers.add_parser("here", help="[확장] 현재 저장소 상세 확인")
-    _add_format_flags(here_parser)
+    _add_format_flags(here_parser, choices=("text", "json", "ndjson"), default="text")
 
     workspace_parser = subparsers.add_parser("workspace", help="[확장] repos.tsv 전 저장소 현황판")
     workspace_parser.add_argument("--agent", choices=(*ALLOWED_AGENTS, "null"), default="")
@@ -155,7 +155,7 @@ def _register_query_subparsers(
     workspace_parser.add_argument("--only-missing", action="store_true")
     workspace_parser.add_argument("--only-open", action="store_true")
     workspace_parser.add_argument("--no-git", action="store_true")
-    _add_format_flags(workspace_parser, choices=("table", "json", "ndjson"), default="table")
+    _add_format_flags(workspace_parser, choices=("table", "text", "json", "ndjson"), default="table")
 
     for command_name, help_text in (
         ("list", "[확장] 저장된 체크포인트 목록"),
@@ -168,7 +168,7 @@ def _register_query_subparsers(
         query_parser.add_argument("--has-todo", action="store_true")
         query_parser.add_argument("--no-todo", action="store_true")
         query_parser.add_argument("--meta", action="append", default=[])
-        _add_format_flags(query_parser, choices=("table", "json", "ndjson"), default="table")
+        _add_format_flags(query_parser, choices=("table", "text", "json", "ndjson"), default="table")
 
     show_parser = subparsers.add_parser("show", help="[확장] 체크포인트 상세")
     show_parser.add_argument("repo_slug", nargs="?", default=None)
