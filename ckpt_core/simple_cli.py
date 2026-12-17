@@ -94,6 +94,13 @@ def handle_simple_go(
     """Handle `ckpt go`: launch agy/claude in current repo, or guide user if outside repo."""
     detected = detect_current_repo(context)
     if detected is None and not args.repo_slug:
+        requested_format = getattr(args, "output_format", "table")
+        if requested_format in ("json", "ndjson"):
+            return handle_simple_ls(
+                argparse.Namespace(show_all=True, output_format=requested_format),
+                repository,
+                context,
+            )
         print("안내: 작업할 저장소 폴더로 이동(cd)한 뒤 'ck go'를 실행하세요.\n")
         return handle_simple_ls(argparse.Namespace(show_all=True), repository, context)
     launch_args = argparse.Namespace(

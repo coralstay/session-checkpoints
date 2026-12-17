@@ -42,6 +42,7 @@ from ckpt_core.cli_handlers import (
     handle_tick,
     handle_validate,
 )
+from ckpt_core.io_bounds import BufferLimitExceededError
 from ckpt_core.pipe_cli import (
     DEFAULT_SNAP_TIMEOUT_SECONDS,
     handle_ingest,
@@ -261,6 +262,7 @@ def _register_pipe_subparsers(
     ingest_parser.add_argument("--no-capture-git", action="store_true")
     ingest_parser.add_argument("--no-archive", action="store_true")
     ingest_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    ingest_parser.add_argument("--json", action="store_true", dest="json_output", help="JSON 출력(--format json 단축)")
 
     snap_parser = subparsers.add_parser("snap", help="[파이프] 직전 세션 요약 저장")
     snap_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
@@ -274,6 +276,7 @@ def _register_pipe_subparsers(
     snap_parser.add_argument("--timeout", type=int, default=DEFAULT_SNAP_TIMEOUT_SECONDS)
     snap_parser.add_argument("--dry-run", action="store_true")
     snap_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    snap_parser.add_argument("--json", action="store_true", dest="json_output", help="JSON 출력(--format json 단축)")
 
     launch_parser = subparsers.add_parser("launch", help="[파이프] agy/claude TTY 실행")
     launch_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
@@ -286,6 +289,7 @@ def _register_pipe_subparsers(
     launch_parser.add_argument("--timeout", type=int, default=DEFAULT_SNAP_TIMEOUT_SECONDS)
     launch_parser.add_argument("--dry-run", action="store_true")
     launch_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    launch_parser.add_argument("--json", action="store_true", dest="json_output", help="JSON 출력(--format json 단축)")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -367,6 +371,9 @@ def main(argv: list[str] | None = None) -> int:
         if command in context_handlers:
             return context_handlers[command](args, repository, context)
         return plain_handlers[command](args, repository)
+    except BufferLimitExceededError as exc:
+        print(f"오류: {exc}", file=sys.stderr)
+        return 2
     except (LookupError, ValueError, TypeError, OSError, RuntimeError) as exc:
         print(f"오류: {exc}", file=sys.stderr)
         return 1

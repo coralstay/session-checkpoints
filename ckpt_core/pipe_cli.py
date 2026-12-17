@@ -279,7 +279,11 @@ def _prepare_launch_plan(
         agent in ("claude", "claude-other")
         and (args.force_new or not resumed_session or resumed_session == "none")
     )
-    new_claude_uuid = str(uuid.uuid4()) if needs_claude_uuid else ""
+    new_claude_uuid = (
+        ("00000000-0000-4000-8000-000000000000" if getattr(args, "dry_run", False) else str(uuid.uuid4()))
+        if needs_claude_uuid
+        else ""
+    )
     should_inject = args.inject_prompt or args.force_new
     initial_prompt = args.initial_prompt or (
         existing.next_prompt if (existing and should_inject) else ""
