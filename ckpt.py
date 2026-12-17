@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-13'
-# updated_date: '2026-12-13'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 사람은 딱 3명령(`ck ls` 보기 · `ck go` 작업 · `ck save` 저장)만 기억해 바로 쓰고,
 #   스크립트·파이프·에이전트는 세부 명령(query/ingest/apply/tick/patch/diff/validate)을 그대로 조합할 수 있게 한다.
@@ -79,6 +79,21 @@ def _resolve_workspace_context(args: argparse.Namespace) -> WorkspaceContext:
     return WorkspaceContext(workspace_root=workspace_root, repos_tsv=repos_tsv, cwd=Path.cwd())
 
 
+def _add_format_flags(
+    target_parser: argparse.ArgumentParser,
+    *,
+    choices: tuple[str, ...] = ("text", "json"),
+    default: str = "text",
+) -> None:
+    target_parser.add_argument("--format", choices=choices, default=default, dest="output_format")
+    target_parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="RFC 8259 JSON 파이프 봉투 출력(--format json 단축)",
+    )
+
+
 def _register_core_three_subparsers(
     subparsers: argparse._SubParsersAction[argparse.ArgumentParser],
 ) -> None:
@@ -88,9 +103,7 @@ def _register_core_three_subparsers(
     ls_parser.add_argument("--dirty", action="store_true", dest="only_dirty")
     ls_parser.add_argument("--agent", choices=(*ALLOWED_AGENTS, "null"), default="")
     ls_parser.add_argument("--no-git", action="store_true")
-    ls_parser.add_argument(
-        "--format", choices=("table", "json", "ndjson"), default="table", dest="output_format"
-    )
+    _add_format_flags(ls_parser, choices=("table", "json", "ndjson"), default="table")
 
     go_parser = subparsers.add_parser("go", help="[기본2] 현재 저장소 체크포인트 이어서 agy/claude 실행")
     go_parser.add_argument("repo_slug", nargs="?", default="")
@@ -102,7 +115,7 @@ def _register_core_three_subparsers(
     go_parser.add_argument("--auto-save", action="store_true")
     go_parser.add_argument("--timeout", type=int, default=DEFAULT_SNAP_TIMEOUT_SECONDS)
     go_parser.add_argument("--dry-run", action="store_true")
-    go_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(go_parser)
 
     save_parser = subparsers.add_parser(
         "save", help='[기본3] 저장 (무인자: 자동 요약 | "메모": 무토큰 즉시 저장)'
@@ -126,7 +139,7 @@ def _register_core_three_subparsers(
     save_parser.add_argument("--archive-previous", action="store_true")
     save_parser.add_argument("--timeout", type=int, default=DEFAULT_SNAP_TIMEOUT_SECONDS)
     save_parser.add_argument("--dry-run", action="store_true")
-    save_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(save_parser)
 
 
 def _register_query_subparsers(
@@ -134,7 +147,7 @@ def _register_query_subparsers(
 ) -> None:
     """Register programmable read/query/inspect subcommands for scripts and agents."""
     here_parser = subparsers.add_parser("here", help="[확장] 현재 저장소 상세 확인")
-    here_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(here_parser)
 
     workspace_parser = subparsers.add_parser("workspace", help="[확장] repos.tsv 전 저장소 현황판")
     workspace_parser.add_argument("--agent", choices=(*ALLOWED_AGENTS, "null"), default="")
@@ -142,9 +155,7 @@ def _register_query_subparsers(
     workspace_parser.add_argument("--only-missing", action="store_true")
     workspace_parser.add_argument("--only-open", action="store_true")
     workspace_parser.add_argument("--no-git", action="store_true")
-    workspace_parser.add_argument(
-        "--format", choices=("table", "json", "ndjson"), default="table", dest="output_format"
-    )
+    _add_format_flags(workspace_parser, choices=("table", "json", "ndjson"), default="table")
 
     for command_name, help_text in (
         ("list", "[확장] 저장된 체크포인트 목록"),
@@ -157,21 +168,19 @@ def _register_query_subparsers(
         query_parser.add_argument("--has-todo", action="store_true")
         query_parser.add_argument("--no-todo", action="store_true")
         query_parser.add_argument("--meta", action="append", default=[])
-        query_parser.add_argument(
-            "--format", choices=("table", "json", "ndjson"), default="table", dest="output_format"
-        )
+        _add_format_flags(query_parser, choices=("table", "json", "ndjson"), default="table")
 
     show_parser = subparsers.add_parser("show", help="[확장] 체크포인트 상세")
     show_parser.add_argument("repo_slug", nargs="?", default=None)
     show_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
-    show_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(show_parser)
 
     resume_parser = subparsers.add_parser("resume", help="[확장] 재개 명령·Git 드리프트 확인")
     resume_parser.add_argument("repo_slug", nargs="?", default=None)
     resume_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
     resume_parser.add_argument("--check-git", action="store_true")
     resume_parser.add_argument("--print-cmd", action="store_true", dest="print_command")
-    resume_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(resume_parser)
 
 
 def _register_mutate_subparsers(
@@ -182,7 +191,7 @@ def _register_mutate_subparsers(
     apply_parser.add_argument("--from-json", required=True)
     apply_parser.add_argument("--capture-git", action="store_true")
     apply_parser.add_argument("--archive-previous", action="store_true")
-    apply_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(apply_parser)
 
     tick_parser = subparsers.add_parser("tick", help="[확장] 작업 항목 완료/취소")
     tick_parser.add_argument("first_arg")
@@ -190,14 +199,14 @@ def _register_mutate_subparsers(
     tick_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
     tick_parser.add_argument("--undo", action="store_true")
     tick_parser.add_argument("--archive-previous", action="store_true")
-    tick_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(tick_parser)
 
     add_parser = subparsers.add_parser("add-todo", help="[확장] 할 일 항목 추가")
     add_parser.add_argument("first_arg")
     add_parser.add_argument("second_arg", nargs="?", default=None)
     add_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
     add_parser.add_argument("--archive-previous", action="store_true")
-    add_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(add_parser)
 
     patch_parser = subparsers.add_parser("patch", help="[확장] 필드·메타 부분 갱신")
     patch_parser.add_argument("repo_slug", nargs="?", default=None)
@@ -213,24 +222,24 @@ def _register_mutate_subparsers(
     patch_parser.add_argument("--unset-meta", action="append", default=[])
     patch_parser.add_argument("--capture-git", action="store_true")
     patch_parser.add_argument("--archive-previous", action="store_true")
-    patch_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(patch_parser)
 
     diff_parser = subparsers.add_parser("diff", help="[확장] 이전 history 대비 변경점")
     diff_parser.add_argument("repo_slug", nargs="?", default=None)
     diff_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
     diff_parser.add_argument("--against", default="")
-    diff_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(diff_parser)
 
     render_parser = subparsers.add_parser("render", help="[확장] 파생 CURRENT.md·대문 재렌더")
     render_parser.add_argument("--agent", choices=ALLOWED_AGENTS, default="")
     render_parser.add_argument("--repo", default="", dest="repo_slug")
     render_parser.add_argument("--update-readme", action="store_true")
-    render_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(render_parser)
 
     validate_parser = subparsers.add_parser("validate", help="[확장] 스키마·시크릿·동기화 검사")
     validate_parser.add_argument("--strict", action="store_true")
     validate_parser.add_argument("--stale-days", type=int, default=None)
-    validate_parser.add_argument("--format", choices=("text", "json"), default="text", dest="output_format")
+    _add_format_flags(validate_parser)
 
 
 def _register_pipe_subparsers(
@@ -309,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if getattr(args, "json_output", False):
+        args.output_format = "json"
     command = args.command or "ls"
     if command == "schema":
         return handle_schema(args)

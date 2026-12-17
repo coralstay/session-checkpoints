@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-13'
-# updated_date: '2026-12-13'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 특정 저장소로 cd해 작업·저장하는 일상 흐름에서 --agent/--repo/--target-path 반복 입력을 없애고,
 #   소유권 경계(antigravity/claude/claude-other)를 자동 강제하며 전 저장소 28개 현황판을 제공하기 위해 분리했다.
@@ -228,7 +228,8 @@ def handle_here(
     live_git = capture_git_snapshot(str(detected.absolute_path))
     drift_report = repository.check_git_drift(document) if document else None
     if args.output_format == "json":
-        payload: dict[str, Any] = {
+        repo_item = {
+            "path": str(detected.absolute_path),
             "relative_path": detected.relative_path,
             "absolute_path": str(detected.absolute_path),
             "slug": detected.slug,
@@ -236,6 +237,15 @@ def handle_here(
             "live_git": live_git.to_dict() if live_git else None,
             "checkpoint": document.to_api_dict() if document else None,
             "git_drift": drift_report.to_dict() if drift_report else None,
+        }
+        payload: dict[str, Any] = {
+            "schema_version": 1,
+            "tool": "ck",
+            "command": "here",
+            "verdict": "PASS",
+            "summary": {"slug": detected.slug, "has_checkpoint": document is not None},
+            "items": [repo_item],
+            **repo_item,
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
@@ -305,7 +315,14 @@ def handle_workspace(
     rows = build_workspace_matrix(repos, documents, probe_git=not args.no_git)
     filtered = _filter_workspace_rows(rows, args)
     if args.output_format == "json":
+        repo_rows = [{"path": str(row.repo.absolute_path), **row.to_dict()} for row in filtered]
         payload = {
+            "schema_version": 1,
+            "tool": "ck",
+            "command": "workspace",
+            "verdict": "PASS",
+            "summary": {"total_repos": len(repos), "matched": len(filtered)},
+            "items": repo_rows,
             "total_repos": len(repos),
             "matched_count": len(filtered),
             "repositories": [row.to_dict() for row in filtered],
@@ -314,7 +331,15 @@ def handle_workspace(
         return 0
     if args.output_format == "ndjson":
         for row in filtered:
-            print(json.dumps(row.to_dict(), ensure_ascii=False))
+            record = {
+                "schema_version": 1,
+                "tool": "ck",
+                "command": "workspace",
+                "verdict": "PASS",
+                "path": str(row.repo.absolute_path),
+                **row.to_dict(),
+            }
+            print(json.dumps(record, ensure_ascii=False))
         return 0
     _print_workspace_table(filtered)
     return 0

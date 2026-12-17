@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-13'
-# updated_date: '2026-12-13'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 얇은 진입점(ckpt.py)에서 서브명령 실행·표준입력 JSON 배치 반영·포맷 출력을 분리해
 #   모듈 길이와 순환 복잡도를 낮추고 파이프라인 친화적 입출력(JSON/NDJSON/stdin)을 일관되게 제공한다.
@@ -84,6 +84,35 @@ def _print_table_row(document: CheckpointDocument) -> None:
     print(f"         재개: {resume_command}")
 
 
+def _ck_envelope(
+    command: str,
+    verdict: str,
+    summary: dict[str, Any],
+    items: list[dict[str, Any]],
+    extra: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "schema_version": 1,
+        "tool": "ck",
+        "command": command,
+        "verdict": verdict,
+        "summary": summary,
+        "items": items,
+        **extra,
+    }
+
+
+def _checkpoint_pipe_item(document: CheckpointDocument) -> dict[str, Any]:
+    data = document.to_api_dict()
+    return {
+        "schema_version": 1,
+        "tool": "ck",
+        "verdict": "PASS",
+        "path": document.target_path or document.source_path,
+        **data,
+    }
+
+
 def _emit_documents(
     documents: list[CheckpointDocument],
     output_format: str,
@@ -91,16 +120,24 @@ def _emit_documents(
 ) -> int:
     """Emit filtered checkpoint documents in table, json, or ndjson format."""
     if output_format == "json":
-        payload = {
-            "count": len(documents),
-            "issue_count": issue_count,
-            "checkpoints": [document.to_api_dict() for document in documents],
-        }
+        checkpoint_dicts = [document.to_api_dict() for document in documents]
+        pipe_items = [_checkpoint_pipe_item(document) for document in documents]
+        payload = _ck_envelope(
+            command="query",
+            verdict="WARN" if issue_count else "PASS",
+            summary={"count": len(documents), "issues": issue_count},
+            items=pipe_items,
+            extra={
+                "count": len(documents),
+                "issue_count": issue_count,
+                "checkpoints": checkpoint_dicts,
+            },
+        )
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
     if output_format == "ndjson":
         for document in documents:
-            print(json.dumps(document.to_api_dict(), ensure_ascii=False))
+            print(json.dumps(_checkpoint_pipe_item(document), ensure_ascii=False))
         return 0
     if not documents:
         print("표시할 체크포인트가 없습니다.")
@@ -152,7 +189,15 @@ def handle_show(
     repo_slug, agent = resolve_slug_and_agent(args.repo_slug, args.agent, context)
     document = repository.load_one(repo_slug, agent)
     if args.output_format == "json":
-        print(json.dumps(document.to_api_dict(), ensure_ascii=False, indent=2))
+        item = _checkpoint_pipe_item(document)
+        payload = _ck_envelope(
+            command="show",
+            verdict="PASS",
+            summary={"repo_slug": document.repo_slug, "state": document.state},
+            items=[item],
+            extra=document.to_api_dict(),
+        )
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
     resume_command = build_resume_command(document.agent, document.session_id) or "(없음)"
     print(f"# {document.title} ({document.agent}/{document.repo_slug})")
@@ -457,15 +502,22 @@ def handle_validate(args: argparse.Namespace, repository: CheckpointRepository) 
         stale_days=args.stale_days,
     )
     if args.output_format == "json":
-        payload = {
-            "checked_count": len(documents),
-            "issue_count": len(issues),
-            "valid": len(issues) == 0,
-            "issues": [
-                {"path": issue.source_path, "code": issue.code, "message": issue.message}
-                for issue in issues
-            ],
-        }
+        issue_items = [
+            {"path": issue.source_path, "code": issue.code, "message": issue.message}
+            for issue in issues
+        ]
+        payload = _ck_envelope(
+            command="validate",
+            verdict="PASS" if not issues else "FAIL",
+            summary={"checked": len(documents), "issues": len(issues), "valid": len(issues) == 0},
+            items=issue_items,
+            extra={
+                "checked_count": len(documents),
+                "issue_count": len(issues),
+                "valid": len(issues) == 0,
+                "issues": issue_items,
+            },
+        )
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     elif not issues:
         print(f"PASS: 체크포인트 {len(documents)}건 스키마·동기화·보안 검증 통과")
