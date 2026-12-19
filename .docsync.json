@@ -1,17 +1,32 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "repository": "coralstay/session-checkpoints",
-  "mode": "tool",
+  "project_type": "cli_engine",
+  "documents": {
+    "architecture": "docs/GUIDE.md",
+    "cli_contract": "SCHEMA.md",
+    "security": "docs/GUIDE.md",
+    "docs_index": "docs/",
+    "verification": "docs/docsync/VERIFICATION.md"
+  },
+  "not_applicable": {
+    "cicd": "로컬 표준 라이브러리 전용 CLI 저장소로 별도 지속적 통합 워크플로 파일 대신 로컬 unittest·ruff·source-header·cli-audit 검증 사용",
+    "references": "외부 문헌 아카이브 없이 단일 정본 스키마(SCHEMA.md)와 JSON Schema 계약(schemas/)으로 자체 규격을 완결"
+  },
+  "readme_format": {
+    "files": [
+      "README.md",
+      "SCHEMA.md",
+      "docs/GUIDE.md"
+    ],
+    "check_summary_card": true,
+    "check_sections": true,
+    "forbid_heading_emoji": true,
+    "check_relative_links": true,
+    "check_tables": true
+  },
   "facts_output": "docs/docsync/facts.v1.json",
   "evidence_output": "docs/docsync/evidence.v1.json",
   "verification_doc": "docs/docsync/VERIFICATION.md",
-  "legacy_dir": "docs/.legacy",
-  "claim_lint": {
-    "files": [
-      "README.md"
-    ],
-    "check_relative_links": true,
-    "check_make_targets": false,
-    "check_format_spec": true
-  }
+  "legacy_dir": "docs/.legacy"
 }
