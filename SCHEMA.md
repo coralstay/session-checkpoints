@@ -22,7 +22,7 @@ license: AGPL-3.0-only
 - 단일 정본: `checkpoints/<agent>/<repo-slug>/CURRENT.json`
 - 파생 뷰: `checkpoints/<agent>/<repo-slug>/CURRENT.md` (`ck render`로 결정론적 재생성)
 - 이력 보관: `checkpoints/<agent>/<repo-slug>/history/<YYYY-MM-DDTHHMMSSZ>.json`
-- 허용 `<agent>`: `antigravity`, `claude`, `claude-other`, `human`
+- 허용 `<agent>`: `antigravity`, `claude`, `human`
 - 허용 `<repo-slug>`: `^[a-z0-9][a-z0-9_-]{0,80}$` (`.bak` 접미사 금지)
 
 ## 2. `CURRENT.json` 필드 명세

@@ -65,7 +65,7 @@ def resolve_session_id(agent: str, requested_session_id: str) -> str:
     if agent == "antigravity":
         detected = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
         return detected or "none"
-    if agent in ("claude", "claude-other"):
+    if agent == "claude":
         detected = os.environ.get("CLAUDE_SESSION_ID", "").strip()
         return detected or "none"
     return "none"

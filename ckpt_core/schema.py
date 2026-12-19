@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = 1
-ALLOWED_AGENTS: tuple[str, ...] = ("antigravity", "claude", "claude-other", "human")
+ALLOWED_AGENTS: tuple[str, ...] = ("antigravity", "claude", "human")
 ALLOWED_STATES: tuple[str, ...] = ("active", "paused", "done")
 REPO_SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,80}$")
 TASK_ID_PATTERN = re.compile(r"^T\d{2,4}$")
@@ -185,7 +185,7 @@ def build_resume_command(agent: str, session_id: str) -> str:
         return ""
     if agent == "antigravity":
         return f"agy -r {cleaned_session}"
-    if agent in ("claude", "claude-other"):
+    if agent == "claude":
         return f"claude --resume {cleaned_session}"
     return ""
 

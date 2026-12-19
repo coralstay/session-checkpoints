@@ -44,7 +44,7 @@ flowchart LR
 - **단일 정본(Single Source of Truth)**: `checkpoints/<agent>/<repo-slug>/CURRENT.json` (`schema_version: 1`)
 - **자동 파생 문서**: `checkpoints/<agent>/<repo-slug>/CURRENT.md` (`source-header lint --strict` 호환, 결정론적 렌더링)
 - **이력 스냅샷**: `checkpoints/<agent>/<repo-slug>/history/<UTC>.json` (`--archive-previous` 사용 시 자동 보관)
-- **에이전트 물리 격리**: `antigravity/`, `claude/`, `claude-other/`, `human/` 네임스페이스 분리 + 소유권 경계 검증
+- **에이전트 물리 격리**: `antigravity/`, `claude/`, `human/` 네임스페이스 분리 + 소유권 경계 검증
 - **메모리·버퍼 상한 및 보안 방벽** (`ckpt_core/io_bounds.py`, `ckpt_core/ingest.py`):
   - 파일·표준입력·서브프로세스 파이프 출력에 고정 청크(64 KiB) 및 바이트 상한(체크포인트 1 MiB, 매니페스트 2 MiB, 파이프·서브프로세스 8 MiB) 강제
   - 마크다운 코드 펜스 추출을 정규식 백트래킹 없는 O(n) 선형 스캐너로 구현(ReDoS 차단)

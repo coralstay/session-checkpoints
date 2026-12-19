@@ -240,7 +240,7 @@ def resolve_cli_binary_for_agent(agent: str) -> str:
     """Map checkpoint agent namespace to its interactive CLI executable name."""
     if agent == "antigravity":
         return "agy"
-    if agent in ("claude", "claude-other"):
+    if agent == "claude":
         return "claude"
     raise ValueError(f"자동 CLI 실행을 지원하지 않는 에이전트입니다: {agent!r}")
 

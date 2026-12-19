@@ -276,7 +276,7 @@ def _prepare_launch_plan(
     """Build interactive launch argv and effective session ID for optional --auto-snap."""
     resumed_session = "" if args.force_new else (existing.session_id if existing else "")
     needs_claude_uuid = (
-        agent in ("claude", "claude-other")
+        agent == "claude"
         and (args.force_new or not resumed_session or resumed_session == "none")
     )
     new_claude_uuid = (

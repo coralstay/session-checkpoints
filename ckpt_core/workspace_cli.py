@@ -8,7 +8,7 @@
 # updated_date: '2026-12-17'
 # ---
 # [왜] 특정 저장소로 cd해 작업·저장하는 일상 흐름에서 --agent/--repo/--target-path 반복 입력을 없애고,
-#   소유권 경계(antigravity/claude/claude-other)를 자동 강제하며 전 저장소 28개 현황판을 제공하기 위해 분리했다.
+#   소유권 경계(antigravity/claude)를 자동 강제하며 전 저장소 현황판을 제공하기 위해 분리했다.
 # [동작] 입력: WorkspaceContext(workspace_root, repos_tsv, cwd)와 argparse.Namespace →
 #   처리: repos.tsv 기반 최장접두 저장소 판별, 소유권 불일치 Fail-Closed 차단,
 #   ckpt here 상세/안내 출력, ckpt workspace 매트릭스(table/json/ndjson) 출력 → 출력: POSIX 종료 코드(0/1).
