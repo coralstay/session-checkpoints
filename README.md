@@ -36,9 +36,9 @@ ck save "한 줄 메모"   #    (옵션) 토큰 없이 한 줄 메모만 즉시 
 ```mermaid
 flowchart LR
     CLI["ck CLI (ckpt.py)<br/>here · go · save · ingest · query · validate"] --> Core["ckpt_core (Python 3.9+ 표준 라이브러리)<br/>io_bounds(64 KiB 청크·상한) · O(n) 펜스 스캐너"]
-    Core -->|"O_NOFOLLOW · fsync · os.replace"| JSON["checkpoints/<agent>/<repo>/CURRENT.json<br/>(단일 정본 · .gitignore 격리)"]
+    Core -->|"O_NOFOLLOW · fsync · os.replace"| JSON["checkpoints/{agent}/{repo}/CURRENT.json<br/>(단일 정본 · .gitignore 격리)"]
     JSON --> MD["CURRENT.md (결정론적 파생 문서)"]
-    JSON --> Hist["history/<UTC>.json (이력 스냅샷)"]
+    JSON --> Hist["history/{UTC}.json (이력 스냅샷)"]
 ```
 
 - **단일 정본(Single Source of Truth)**: `checkpoints/<agent>/<repo-slug>/CURRENT.json` (`schema_version: 1`)
