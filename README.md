@@ -3,7 +3,7 @@ title: session-checkpoints
 description: 다중 저장소 에이전트 세션 체크포인트를 CURRENT.json 단일 정본 + 자동 파생 CURRENT.md로 관리하는 프로그래머블 CLI 및 Python SDK
 status: draft
 created_date: '2026-12-13'
-updated_date: '2026-12-13'
+updated_date: '2026-12-19'
 authors:
   - ai-antigravity
 license: AGPL-3.0-only
@@ -33,6 +33,14 @@ ck save "한 줄 메모"   #    (옵션) 토큰 없이 한 줄 메모만 즉시 
 
 ## 2. 아키텍처 및 안전 경계
 
+```mermaid
+flowchart LR
+    CLI["ck CLI (ckpt.py)<br/>here · go · save · ingest · query · validate"] --> Core["ckpt_core (Python 3.9+ 표준 라이브러리)<br/>io_bounds(64 KiB 청크·상한) · O(n) 펜스 스캐너"]
+    Core -->|"O_NOFOLLOW · fsync · os.replace"| JSON["checkpoints/<agent>/<repo>/CURRENT.json<br/>(단일 정본 · .gitignore 격리)"]
+    JSON --> MD["CURRENT.md (결정론적 파생 문서)"]
+    JSON --> Hist["history/<UTC>.json (이력 스냅샷)"]
+```
+
 - **단일 정본(Single Source of Truth)**: `checkpoints/<agent>/<repo-slug>/CURRENT.json` (`schema_version: 1`)
 - **자동 파생 문서**: `checkpoints/<agent>/<repo-slug>/CURRENT.md` (`source-header lint --strict` 호환, 결정론적 렌더링)
 - **이력 스냅샷**: `checkpoints/<agent>/<repo-slug>/history/<UTC>.json` (`--archive-previous` 사용 시 자동 보관)
@@ -42,6 +50,18 @@ ck save "한 줄 메모"   #    (옵션) 토큰 없이 한 줄 메모만 즉시 
   - 마크다운 코드 펜스 추출을 정규식 백트래킹 없는 O(n) 선형 스캐너로 구현(ReDoS 차단)
   - `O_NOFOLLOW` + 동일 디렉터리 임시 파일 `fsync` + `os.replace` 원자적 쓰기(`ENOSPC` 시 임시 파일 자동 회수)
   - 개인키·토큰 패턴 탐지 시 저장·검증 즉시 거부(Fail-Closed)
+
+### 저장소 구조
+
+```text
+session-checkpoints/
+├── ckpt.py                # 실행 진입점 (~/githubs/bin/ck 심볼릭 링크 대상)
+├── ckpt_core/             # 바운드 I/O · 원자 쓰기 · 에이전트 격리 · 쿼리 · 렌더링 코어 패키지
+├── schemas/               # 체크포인트 JSON Schema 계약
+├── SCHEMA.md              # 체크포인트 스키마·필드 명세
+├── tests/                 # 메모리·버퍼·ReDoS·ENOSPC·CLI 계약 단위 테스트
+└── docs/docsync/          # docsync 사실 원장 및 증거 매니페스트
+```
 
 ## 3. 확장·프로그래머블 사용법 (`ck`)
 
